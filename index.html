@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Catch The Box PRO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  body {
+    margin: 0;
+    font-family: Arial;
+    background: #0b1220;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+  }
+
+  h1 {
+    margin-bottom: 10px;
+  }
+
+  #gameArea {
+    width: 90vw;
+    max-width: 400px;
+    height: 400px;
+    background: #1e293b;
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  #box {
+    width: 50px;
+    height: 50px;
+    background: #22c55e;
+    position: absolute;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: 0.15s;
+    box-shadow: 0 0 15px #22c55e;
+  }
+
+  .info {
+    margin-top: 15px;
+    text-align: center;
+  }
+
+  button {
+    margin-top: 10px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    background: #3b82f6;
+    color: white;
+    cursor: pointer;
+  }
+
+  .particle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    background: yellow;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: fly 0.6s linear forwards;
+  }
+
+  @keyframes fly {
+    to {
+      transform: translate(var(--x), var(--y));
+      opacity: 0;
+    }
+  }
+
+  .level {
+    color: #fbbf24;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>🎮 Catch The Box PRO</h1>
+
+<div id="gameArea">
+  <div id="box"></div>
+</div>
+
+<div class="info">
+  <div>Очки: <span id="score">0</span></div>
+  <div class="level">Уровень: <span id="level">1</span></div>
+  <div>Время: <span id="time">30</span> сек</div>
+
+  <button onclick="startGame()">Старт</button>
+  <button onclick="toggleBot()">🤖 Bot: OFF</button>
+</div>
+
+<script>
+const box = document.getElementById("box");
+const scoreEl = document.getElementById("score");
+const timeEl = document.getElementById("time");
+const levelEl = document.getElementById("level");
+
+let score = 0;
+let time = 30;
+let speed = 900;
+let botOn = false;
+
+let gameTimer;
+let moveTimer;
+let botTimer;
+
+// 🎲 рандом позиция
+function randomPosition() {
+  const x = Math.random() * 350;
+  const y = Math.random() * 350;
+
+  box.style.left = x + "px";
+  box.style.top = y + "px";
+}
+
+// ✨ частицы
+function spawnParticles(x, y) {
+  for (let i = 0; i < 8; i++) {
+    const p = document.createElement("div");
+    p.classList.add("particle");
+    p.style.left = x + "px";
+    p.style.top = y + "px";
+
+    const angle = Math.random() * 2 * Math.PI;
+    const distance = 50 + Math.random() * 50;
+
+    p.style.setProperty("--x", Math.cos(angle) * distance + "px");
+    p.style.setProperty("--y", Math.sin(angle) * distance + "px");
+
+    document.body.appendChild(p);
+
+    setTimeout(() => p.remove(), 600);
+  }
+}
+
+// 🎯 клик по коробке
+box.addEventListener("click", (e) => {
+  if (time <= 0) return;
+
+  score++;
+  scoreEl.textContent = score;
+
+  const level = Math.floor(score / 5) + 1;
+  levelEl.textContent = level;
+
+  speed = Math.max(300, 900 - level * 80);
+
+  spawnParticles(e.clientX, e.clientY);
+  randomPosition();
+});
+
+// 🚀 старт игры
+function startGame() {
+  score = 0;
+  time = 30;
+  speed = 900;
+
+  scoreEl.textContent = score;
+  timeEl.textContent = time;
+  levelEl.textContent = 1;
+
+  clearInterval(gameTimer);
+  clearInterval(moveTimer);
+  clearInterval(botTimer);
+
+  randomPosition();
+
+  gameTimer = setInterval(() => {
+    time--;
+    timeEl.textContent = time;
+
+    if (time <= 0) {
+      clearInterval(gameTimer);
+      clearInterval(moveTimer);
+      clearInterval(botTimer);
+      alert("Игра окончена! Счёт: " + score);
+    }
+  }, 1000);
+
+  moveTimer = setInterval(() => {
+    randomPosition();
+  }, speed);
+
+  // динамическое ускорение
+  setInterval(() => {
+    clearInterval(moveTimer);
+    moveTimer = setInterval(randomPosition, speed);
+  }, 1000);
+}
+
+// 🤖 бот
+function toggleBot() {
+  botOn = !botOn;
+  event.target.textContent = botOn ? "🤖 Bot: ON" : "🤖 Bot: OFF";
+
+  if (botOn) {
+    botTimer = setInterval(() => {
+      box.click();
+    }, 250);
+  } else {
+    clearInterval(botTimer);
+  }
+}
+</script>
+
+</body>
+</html>
